@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Intersecting Chords and Secants</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--line:#d9d8d0;--c1:#1f6feb;--c2:#d9480f;--circ:#2b2b28;--p:#2f9e44;--fill:#eef3fb;
+box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16161a;--fg:#ececea;--mut:#9a9a94;--card:#202026;--line:#3a3a42;--c1:#6ea8ff;--c2:#ff9a5c;--circ:#d8d8d4;--p:#5fd07a;--fill:#1c2433;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16161a;--fg:#ececea;--mut:#9a9a94;--card:#202026;--line:#3a3a42;--c1:#6ea8ff;--c2:#ff9a5c;--circ:#d8d8d4;--p:#5fd07a;--fill:#1c2433;color-scheme:dark}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media (max-width:760px){main{grid-template-columns:1fr}}
+h1{font-size:1.25rem;margin:0 0 2px}
+.sub{color:var(--mut);font-size:.9rem;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+svg{width:100%;height:auto;display:block;touch-action:none;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.mode{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.8rem;font-weight:600;background:var(--fill);margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.row:last-child{border:0}
+.c1{color:var(--c1);font-weight:600}.c2{color:var(--c2);font-weight:600}
+.big{font-size:1.15rem;margin:10px 0 4px;font-weight:600}
+label{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 2px}
+input[type=range]{width:100%}
+button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;margin:10px 6px 0 0}
+.note{font-size:.85rem;color:var(--mut);margin:10px 0 0;line-height:1.4}
+.ok{color:var(--p);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<div>
+<h1>Intersecting chords and secants</h1>
+<p class="sub">Drag the green point P anywhere, inside or outside the circle.</p>
+<svg id="s" viewBox="0 0 600 600" role="img" aria-label="Circle with two lines through a movable point P"></svg>
+</div>
+<div class="card">
+<span class="mode" id="mode"></span>
+<div class="row"><span class="c1">PA</span><span id="pa"></span></div>
+<div class="row"><span class="c1">PB</span><span id="pb"></span></div>
+<div class="row"><span class="c2">PC</span><span id="pc"></span></div>
+<div class="row"><span class="c2">PD</span><span id="pd"></span></div>
+<div class="big"><span class="c1">PA × PB</span> = <span id="p1"></span></div>
+<div class="big"><span class="c2">PC × PD</span> = <span id="p2"></span> <span class="ok">✓ equal</span></div>
+<p class="note" id="rule"></p>
+<label for="f1">Blue line direction</label>
+<input id="f1" type="range" min="-1" max="1" step="0.005" value="-0.55">
+<label for="f2">Orange line direction</label>
+<input id="f2" type="range" min="-1" max="1" step="0.005" value="0.5">
+<button id="bin">Put P inside</button><button id="bout">Put P outside</button>
+<p class="note">The circle has radius 5 units. Outside the circle, the lines can only tilt as far as the tangents, so the sliders stop there.</p>
+</div>
+</main>
+<script>
+const R=170,U=34,C=300,NS="http://www.w3.org/2000/svg";
+let P={x:70,y:-50},T={x:70,y:-50},f=[-0.55,0.5],ft=[-0.55,0.5],last=0,raf=0;
+const fmt=n=>String(Number(n.toFixed(1)));
+const svg=document.getElementById("s");
+const $=id=>document.getElementById(id);
+function line(f){
+  const d=Math.hypot(P.x,P.y),base=d<1e-6?0:Math.atan2(-P.y,-P.x);
+  const max=d<R?Math.PI/2:Math.asin(R/d)*0.985;
+  const a=base+f*max,dir={x:Math.cos(a),y:Math.sin(a)};
+  const b=P.x*dir.x+P.y*dir.y,c=d*d-R*R,sq=Math.sqrt(Math.max(0,b*b-c));
+  const s1=-b-sq,s2=-b+sq;
+  return {dir,s1,s2,L1:Math.abs(s1),L2:Math.abs(s2)};
+}
+function pt(l,s){return {x:C+P.x+l.dir.x*s,y:C+P.y+l.dir.y*s}}
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e}
+function txt(x,y,s,col,size){const e=el("text",{x,y,"text-anchor":"middle","dominant-baseline":"middle","font-size":size||15,"font-weight":600,fill:col,stroke:"var(--card)","stroke-width":4,"paint-order":"stroke"},s);return e}
+function draw(){
+  svg.innerHTML="";
+  const cols=["var(--c1)","var(--c2)"],names=[["A","B"],["C","D"]];
+  const L=[line(f[0]),line(f[1])];
+  svg.appendChild(el("circle",{cx:C,cy:C,r:R,fill:"var(--fill)",stroke:"var(--circ)","stroke-width":2.5}));
+  svg.appendChild(el("circle",{cx:C,cy:C,r:3,fill:"var(--circ)"}));
+  svg.appendChild(txt(C+12,C+14,"O","var(--mut)",13));
+  const px=C+P.x,py=C+P.y,out=Math.hypot(P.x,P.y)>R;
+  L.forEach((l,i)=>{
+    const X1=pt(l,l.s1),X2=pt(l,l.s2);
+    svg.appendChild(el("line",{x1:px,y1:py,x2:X2.x,y2:X2.y,stroke:cols[i],"stroke-width":5,"stroke-linecap":"round",opacity:.4}));
+    svg.appendChild(el("line",{x1:px,y1:py,x2:X1.x,y2:X1.y,stroke:cols[i],"stroke-width":5,"stroke-linecap":"round"}));
+    [[X1,0,l.s1,l.L1],[X2,1,l.s2,l.L2]].forEach(([X,k,s,len])=>{
+      svg.appendChild(el("circle",{cx:X.x,cy:X.y,r:5,fill:cols[i]}));
+      const ox=l.dir.x*(s<0?-1:1)*16,oy=l.dir.y*(s<0?-1:1)*16;
+      svg.appendChild(txt(X.x+ox,X.y+oy,names[i][k],cols[i],16));
+      const m=pt(l,s/2),nx=-l.dir.y*(k?-1:1)*16,ny=l.dir.x*(k?-1:1)*16;
+      svg.appendChild(txt(m.x+nx,m.y+ny,fmt(len/U),cols[i],13));
+    });
+  });
+  const g=el("g",{style:"cursor:grab"});
+  g.appendChild(el("circle",{cx:px,cy:py,r:20,fill:"transparent"}));
+  g.appendChild(el("circle",{cx:px,cy:py,r:9,fill:"#ffe600",stroke:"var(--circ)","stroke-width":2}));
+  svg.appendChild(g);
+  svg.appendChild(txt(px+(P.x>=0?18:-18),py-16,"P","var(--fg)",17));
+  const v=L.map(l=>[l.L1/U,l.L2/U]);
+  $("pa").textContent=fmt(v[0][0]);$("pb").textContent=fmt(v[0][1]);
+  $("pc").textContent=fmt(v[1][0]);$("pd").textContent=fmt(v[1][1]);
+  $("p1").textContent=fmt(v[0][0]*v[0][1]);$("p2").textContent=fmt(v[1][0]*v[1][1]);
+  const d=Math.hypot(P.x,P.y)/U,pow=fmt(Math.abs(25-d*d));
+  $("mode").textContent=out?"P is outside: secant theorem":"P is inside: intersecting chords theorem";
+  $("rule").textContent=out
+    ?"PA is the part outside the circle and PB is the whole secant, so PA × PB = PC × PD. Both equal OP² − 25 = "+pow+"."
+    :"P splits each chord into two pieces, so PA × PB = PC × PD. Both equal 25 − OP² = "+pow+".";
+}
+function move(e){
+  const r=svg.getBoundingClientRect(),k=600/r.width;
+  T.x=Math.max(-285,Math.min(285,(e.clientX-r.left)*k-C));
+  T.y=Math.max(-285,Math.min(285,(e.clientY-r.top)*k-C));
+  go();
+}
+let drag=false;
+svg.addEventListener("pointerdown",e=>{drag=true;svg.setPointerCapture(e.pointerId);move(e)});
+svg.addEventListener("pointermove",e=>{if(drag)move(e)});
+svg.addEventListener("pointerup",()=>drag=false);
+$("f1").oninput=e=>{ft[0]=+e.target.value;go()};
+$("f2").oninput=e=>{ft[1]=+e.target.value;go()};
+$("bin").onclick=()=>{T={x:70,y:-50};go()};
+$("bout").onclick=()=>{T={x:250,y:90};go()};
+function go(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(t){
+  const dt=Math.min(50,last?t-last:16);last=t;
+  const a=1-Math.exp(-dt/110);
+  P.x+=(T.x-P.x)*a;P.y+=(T.y-P.y)*a;
+  f[0]+=(ft[0]-f[0])*a;f[1]+=(ft[1]-f[1])*a;
+  const gap=Math.abs(T.x-P.x)+Math.abs(T.y-P.y)+Math.abs(ft[0]-f[0])+Math.abs(ft[1]-f[1]);
+  if(gap<0.02){P.x=T.x;P.y=T.y;f[0]=ft[0];f[1]=ft[1];draw();raf=0;last=0}
+  else{draw();raf=requestAnimationFrame(tick)}
+}
+draw();
+</script>
+</body>
+</html>
