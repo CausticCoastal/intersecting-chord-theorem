@@ -8,7 +8,7 @@
 :root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--line:#d9d8d0;--c1:#1f6feb;--c2:#d9480f;--circ:#2b2b28;--p:#2f9e44;--fill:#eef3fb;
 box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16161a;--fg:#ececea;--mut:#9a9a94;--card:#202026;--line:#3a3a42;--c1:#6ea8ff;--c2:#ff9a5c;--circ:#d8d8d4;--p:#5fd07a;--fill:#1c2433;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#16161a;--fg:#ececea;--mut:#9a9a94;--card:#202026;--line:#3a3a42;--c1:#6ea8ff;--c2:#ff9a5c;--circ:#d8d8d4;--p:#5fd07a;--fill:#1c2433;color-scheme:dark}
+:root[data-theme="dark"]{--bg:#16161a;--fg:#ececea;--mut:#9a9a94;--card:#202026;--line:#3a3a42;--c1:#6ea8ff;--c2:#ff9a5c;--circ:#ffff6b;--p:#5fd07a;--fill:#1c2433;color-scheme:dark}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 @media (max-width:760px){main{grid-template-columns:1fr}}
@@ -32,7 +32,7 @@ button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--li
 <main>
 <div>
 <h1>Intersecting chords and secants</h1>
-<p class="sub">Drag the green point P anywhere, inside or outside the circle.</p>
+<p class="sub">Drag the yellow point P anywhere, inside or outside the circle.</p>
 <svg id="s" viewBox="0 0 600 600" role="img" aria-label="Circle with two lines through a movable point P"></svg>
 </div>
 <div class="card">
